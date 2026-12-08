@@ -32,7 +32,7 @@ except ImportError:
     pystray = None
 
 APP_NAME = "SteamSwitcherPro"
-APP_VERSION = "2.1.1"
+APP_VERSION = "2.1.2"
 FROZEN = getattr(sys, "frozen", False)
 # bundled files (ui/, icon) live next to the script, or inside the exe when built with PyInstaller
 RES_DIR = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
@@ -44,6 +44,7 @@ DATA_FILE = os.path.join(BASE_DIR, "steam_accounts_v3.json")
 BACKUP_DIR = os.path.join(BASE_DIR, "backups")
 UI_FILE = os.path.join(RES_DIR, "ui", "index.html")
 ICON_FILE = os.path.join(RES_DIR, "assets", "icon.png")
+ICO_FILE = os.path.join(RES_DIR, "assets", "icon.ico")
 BUILTIN_BG_DIR = os.path.join(RES_DIR, "backgrounds")      # gallery shipped with the app
 CUSTOM_BG_DIR = os.path.join(BASE_DIR, "my_backgrounds")   # pictures the user added
 BG_EXT = (".jpg", ".jpeg", ".png", ".webp", ".bmp")
@@ -285,6 +286,158 @@ def game_icon(g: dict) -> str:
     if g.get("icon"):
         return f"https://media.steampowered.com/steamcommunity/public/images/apps/{g['appid']}/{g['icon']}.jpg"
     return f"https://cdn.cloudflare.steamstatic.com/steam/apps/{g['appid']}/capsule_sm_120.jpg"
+
+
+# "All games" page, opened in the browser. Data is injected as JSON and rendered with textContent.
+GAMES_PAGE = r"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__TITLE__ · games</title>
+<style>
+:root{--bg:#07080d;--card:#10131d;--line:rgba(255,255,255,.07);--text:#eef1f7;--mute:#8d96ab;
+  --a1:#8b5cf6;--a2:#3b82f6;--a3:#06b6d4;--red:#f87171;--green:#34d399}
+*{box-sizing:border-box}
+html{color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
+  min-height:100vh}
+a{color:inherit;text-decoration:none}
+.hero{position:relative;overflow:hidden;padding:56px 0 34px;border-bottom:1px solid var(--line)}
+.hero-bg{position:absolute;inset:-60px;background-size:cover;background-position:center;filter:blur(60px) saturate(1.5);
+  opacity:.45;transform:scale(1.1)}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(7,8,13,.25),var(--bg))}
+.wrap{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:0 32px}
+.who{display:flex;align-items:center;gap:22px}
+.ava{width:92px;height:92px;border-radius:24px;object-fit:cover;flex:none;background:linear-gradient(135deg,var(--a1),var(--a3));
+  box-shadow:0 12px 40px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.12)}
+h1{margin:0;font:600 34px/1.15 "Segoe UI Variable Display","Segoe UI",sans-serif;letter-spacing:-.4px}
+.sub{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 11px;border-radius:999px;font-size:12.5px;
+  background:rgba(255,255,255,.07);border:1px solid var(--line);color:#cfd5e3}
+.chip.bad{background:rgba(248,113,113,.14);border-color:rgba(248,113,113,.35);color:#fecaca}
+.chip.ok{background:rgba(52,211,153,.12);border-color:rgba(52,211,153,.3);color:#bbf7d0}
+.chip b{width:7px;height:7px;border-radius:50%;background:currentColor}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:30px}
+.stat{padding:16px 18px;border-radius:16px;background:rgba(255,255,255,.045);border:1px solid var(--line);
+  backdrop-filter:blur(10px);min-width:0}
+.stat .k{color:var(--mute);font-size:12px;text-transform:uppercase;letter-spacing:.8px}
+.stat .v{font:600 24px/1.2 "Segoe UI Variable Display","Segoe UI",sans-serif;margin-top:4px;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+.stat .v.sm{font-size:17px;padding-top:5px}
+.bar-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:26px 0 18px}
+.search{flex:1;min-width:220px;position:relative}
+.search input{width:100%;padding:12px 16px 12px 42px;border-radius:14px;border:1px solid var(--line);background:var(--card);
+  color:var(--text);font:inherit;outline:none;transition:border-color .15s,box-shadow .15s}
+.search input:focus{border-color:rgba(139,92,246,.6);box-shadow:0 0 0 4px rgba(139,92,246,.15)}
+.search svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;stroke:var(--mute);fill:none;stroke-width:2}
+.seg{display:flex;padding:4px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.seg button{border:0;background:none;color:var(--mute);font:inherit;font-size:13.5px;padding:8px 14px;border-radius:10px;cursor:pointer}
+.seg button.on{background:linear-gradient(135deg,var(--a1),var(--a2));color:#fff;box-shadow:0 4px 14px rgba(99,102,241,.35)}
+.toggle{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:13.5px;cursor:pointer;user-select:none}
+.toggle input{accent-color:var(--a1);width:16px;height:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px;padding-bottom:30px}
+.card{position:relative;border-radius:16px;overflow:hidden;background:var(--card);border:1px solid var(--line);
+  transition:transform .18s ease,box-shadow .18s ease,border-color .18s;animation:in .35s ease both}
+.card:hover{transform:translateY(-4px);border-color:rgba(139,92,246,.45);box-shadow:0 16px 40px rgba(0,0,0,.45)}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+.art{position:relative;aspect-ratio:460/215;background:linear-gradient(135deg,#1c2033,#121522);display:grid;place-items:center}
+.art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.art img.icon{position:static;width:64px;height:64px;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.art .ph{font:600 34px "Segoe UI Variable Display","Segoe UI",sans-serif;color:rgba(255,255,255,.55)}
+.rank{position:absolute;top:10px;left:10px;padding:3px 9px;border-radius:9px;font-size:12px;font-weight:600;
+  background:rgba(7,8,13,.72);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.12)}
+.rank.top{background:linear-gradient(135deg,var(--a1),var(--a3));border-color:transparent}
+.body{padding:13px 15px 15px}
+.name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{display:flex;justify-content:space-between;align-items:baseline;margin-top:8px;font-size:13px;color:var(--mute)}
+.meta .h{color:var(--text);font-weight:600}
+.track{height:5px;border-radius:5px;background:rgba(255,255,255,.07);margin-top:8px;overflow:hidden}
+.fill{height:100%;border-radius:5px;background:linear-gradient(90deg,var(--a1),var(--a2),var(--a3))}
+.empty{text-align:center;color:var(--mute);padding:70px 0}
+.note{color:var(--mute);font-size:13px;border-top:1px solid var(--line);padding:18px 0 40px;display:flex;
+  justify-content:space-between;gap:20px;flex-wrap:wrap}
+@media (max-width:760px){.stats{grid-template-columns:repeat(2,1fr)}h1{font-size:26px}.ava{width:70px;height:70px}}
+@media (prefers-reduced-motion:reduce){.card{animation:none;transition:none}}
+</style></head>
+<body>
+<header class="hero"><div class="hero-bg" id="hero-bg"></div><div class="wrap">
+  <div class="who"><img class="ava" id="ava" alt=""><div><h1 id="name"></h1><div class="sub" id="sub"></div></div></div>
+  <div class="stats" id="stats"></div>
+</div></header>
+<main class="wrap">
+  <div class="bar-top">
+    <label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="Search games…" autocomplete="off"></label>
+    <div class="seg" id="sort"><button data-s="time" class="on">Most played</button><button data-s="name">A–Z</button>
+      <button data-s="least">Least played</button></div>
+    <label class="toggle"><input type="checkbox" id="played"> Played only</label>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty" hidden></div>
+  <div class="note"><span id="src"></span><span>Steam Switcher __VERSION__</span></div>
+</main>
+<script>
+const D = __DATA__;
+const $ = id => document.getElementById(id);
+const el = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; };
+const fmt = m => m <= 0 ? "Not played" : m < 60 ? m + " min" : (m / 60 >= 100 ? Math.round(m / 60).toLocaleString("en") : (m / 60).toFixed(1)) + " h";
+const games = D.games.slice();
+const total = games.reduce((s, g) => s + g.min, 0), max = Math.max(1, ...games.map(g => g.min));
+const ranked = games.slice().sort((a, b) => b.min - a.min);
+const rankOf = new Map(ranked.filter(g => g.min > 0).map((g, i) => [g.appid, i + 1]));
+
+document.title = D.name + " · games";
+$("name").textContent = D.name;
+if (D.avatar) { $("ava").src = D.avatar; $("hero-bg").style.backgroundImage = `url("${D.avatar.replace(/"/g, "")}")`; }
+const sub = $("sub");
+if (D.bans.length) { const c = el("span", "chip bad"); c.append(el("b"), D.banInfo || D.bans.join(" · ")); c.title = D.bans.join(" · "); sub.append(c); }
+else if (D.checked) { const c = el("span", "chip ok"); c.append(el("b"), "No bans on record"); sub.append(c); }
+if (/^\d{17}$/.test(D.sid)) { const a = el("a", "chip", "Steam profile ↗"); a.href = "https://steamcommunity.com/profiles/" + D.sid; a.target = "_blank"; sub.append(a); }
+
+const played = games.filter(g => g.min > 0).length;
+[["Games", games.length.toLocaleString("en")], ["Hours played", Math.round(total / 60).toLocaleString("en")],
+ ["Played", played + (games.length ? " / " + games.length : "")], ["Most played", ranked[0] && ranked[0].min > 0 ? ranked[0].name : "—", true]]
+  .forEach(([k, v, sm]) => { const s = el("div", "stat"); s.append(el("div", "k", k), el("div", "v" + (sm ? " sm" : ""), v)); if (sm) s.title = v; $("stats").append(s); });
+
+$("src").textContent = D.source === "api" ? "Full library and hours from the Steam Web API."
+  : D.source === "local" ? "Hours from the playtime Steam saved on this PC — games played only on other PCs may be missing. Add a Steam Web API key in Settings for the full library."
+  : "";
+
+function art(g) {
+  const box = el("div", "art"), steps = [
+    () => { const i = new Image(); i.src = `https://cdn.cloudflare.steamstatic.com/steam/apps/${g.appid}/header.jpg`; return i; },
+    () => { const i = new Image(); i.className = "icon"; i.src = g.icon; return i; },
+    () => el("div", "ph", (g.name.match(/[A-Za-z0-9]/) || ["?"])[0].toUpperCase())];
+  let k = 0;
+  const next = () => { box.querySelector("img,.ph")?.remove(); const n = steps[k++](); if (n.tagName === "IMG") n.onerror = next; box.prepend(n); };
+  next();
+  const r = rankOf.get(g.appid);
+  if (r && r <= 10) box.append(el("div", "rank" + (r <= 3 ? " top" : ""), "#" + r));
+  return box;
+}
+function card(g, i) {
+  const a = el("a", "card"); a.href = "https://store.steampowered.com/app/" + g.appid; a.target = "_blank";
+  a.style.animationDelay = Math.min(i, 24) * 18 + "ms";
+  const body = el("div", "body"), meta = el("div", "meta"), track = el("div", "track"), fill = el("div", "fill");
+  const name = el("div", "name", g.name); name.title = g.name;
+  meta.append(el("span", "", total ? (g.min / total * 100 >= 1 ? Math.round(g.min / total * 100) + "% of your time" : "") : ""), el("span", "h", fmt(g.min)));
+  fill.style.width = (g.min / max * 100).toFixed(1) + "%"; track.append(fill);
+  body.append(name, meta, track); a.append(art(g), body);
+  return a;
+}
+let sort = "time";
+function render() {
+  const q = $("q").value.trim().toLowerCase(), only = $("played").checked;
+  let list = games.filter(g => (!q || g.name.toLowerCase().includes(q)) && (!only || g.min > 0));
+  list.sort(sort === "name" ? (a, b) => a.name.localeCompare(b.name) : sort === "least" ? (a, b) => a.min - b.min : (a, b) => b.min - a.min);
+  $("grid").replaceChildren(...list.map(card));
+  $("empty").hidden = list.length > 0;
+  $("empty").textContent = games.length ? "No games match your search." : "No games to show for this account yet.";
+}
+$("q").addEventListener("input", render);
+$("played").addEventListener("change", render);
+$("sort").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return;
+  sort = b.dataset.s; $("sort").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); render(); });
+render();
+</script></body></html>"""
 
 
 def windows_wallpaper_path() -> str | None:
@@ -763,22 +916,21 @@ class Api:
         acc = self._find(sid)
         if not acc:
             return
-        e = html.escape
-        games, name, avatar = acc.get("all_games", []), acc.get("name", "Steam"), acc.get("avatar") or ""
-        rows = "".join(
-            f'<a href="https://store.steampowered.com/app/{g["appid"]}" target="_blank"><div class="row">'
-            f'<img src="{game_icon(g)}" '
-            f'onerror="this.style.visibility=\'hidden\'"><div class="n">{e(g["name"] or "")}</div>'
-            f'<div class="h">{round(g["playtime"] / 60, 1)} h</div></div></a>' for g in games)
-        page = (f"<html><head><meta charset='utf-8'><title>{e(name)} — games</title><style>"
-                "body{background:#0b0d14;color:#e8ebf2;font-family:'Segoe UI',sans-serif;margin:0;padding:40px}"
-                ".wrap{max-width:820px;margin:auto}.top{display:flex;align-items:center;gap:18px;margin-bottom:24px}"
-                ".top img{width:72px;height:72px;border-radius:50%}a{text-decoration:none;color:inherit}"
-                ".row{display:flex;align-items:center;gap:14px;padding:10px 14px;border-radius:12px}"
-                ".row:hover{background:#171b26}.row img{width:36px;height:36px;border-radius:8px;object-fit:cover}"
-                ".n{flex:1;font-size:16px}.h{color:#8f98ad}</style></head><body><div class='wrap'><div class='top'>"
-                f"<img src='{e(avatar)}'><div><h1 style='margin:0'>{e(name)}</h1><div style='color:#8f98ad'>"
-                f"{len(games)} games</div></div></div>{rows}</div></body></html>")
+        data = {
+            "name": acc.get("name") or "Steam",
+            "avatar": acc.get("avatar") or "",
+            "sid": str(acc.get("sid") or ""),
+            "source": acc.get("games_source", ""),
+            "bans": acc.get("active_bans") or [],
+            "banInfo": acc.get("ban_info") or "",
+            "checked": bool(acc.get("last_update")),
+            "games": [{"appid": g.get("appid"), "name": g.get("name") or f"App {g.get('appid')}",
+                       "min": int(g.get("playtime") or 0), "icon": game_icon(g)}
+                      for g in acc.get("all_games", [])],
+        }
+        blob = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
+        page = (GAMES_PAGE.replace("__TITLE__", html.escape(data["name"]))
+                .replace("__VERSION__", APP_VERSION).replace("__DATA__", blob))
         path = os.path.join(tempfile.gettempdir(), f"steam_games_{sid}.html")
         with open(path, "w", encoding="utf-8") as f:
             f.write(page)
@@ -879,13 +1031,18 @@ def main():
     if _already_running():
         return
     _prepare_data_dir()
+    # own taskbar identity, so Windows shows our icon instead of grouping us under python.exe
+    try:
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("gabyro." + APP_NAME)
+    except (AttributeError, OSError):
+        pass
     api = Api()
     window = webview.create_window("Steam Switcher", url=UI_FILE, js_api=api, width=1320, height=860,
                                    min_size=(1080, 680), background_color="#07080d", text_select=False)
     api._window = window
     window.events.shown += api._on_shown
     window.events.closing += api._on_closing
-    webview.start()
+    webview.start(icon=ICO_FILE if os.path.isfile(ICO_FILE) else None)
 
 
 if __name__ == "__main__":
