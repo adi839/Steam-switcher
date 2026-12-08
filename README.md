@@ -27,7 +27,7 @@
 | ⚡ **One-click switching** | Pick an account, press **Switch**: Steam closes, logs in as that account and opens again. |
 | 🔐 **No password needed, ever** | Accounts are saved from Steam's own *Remember me* login. The app never asks for, stores or sends a password. |
 | 🛡️ **Automatic ban check** | VAC, game and trade bans plus "days since last ban" are shown on every account, with no setup. |
-| 🎮 **Games & hours** | Your most played games with hours, read automatically. Add a free Steam Web API key to see the whole library. |
+| 🎮 **Games & hours** | Your most played games with hours, read automatically, plus an "All games" page with cover art, search and sorting. Add a free Steam Web API key to see the whole library. |
 | 🎨 **6 themes** | Aurora, Glass, Midnight, Ember, Daylight and OLED, plus accent colour, blur and motion. |
 | 🖼️ **Your own background** | Put any picture behind the glass, with any theme: your Windows wallpaper, one from the built-in gallery, or your own images. |
 | 🗂️ **Organised** | Categories (Main, Smurf, Storage, Other), live search (`Ctrl+F`), notes and email for each account. |
@@ -88,6 +88,11 @@ A picture works with every theme, so you can combine Daylight with your wallpape
 - **Bans** are read from the account's public Steam profile: VAC bans, game bans, trade bans and days since the last ban. They're checked on startup and every 6 hours.
 - **Games** come from the playtime the Steam client records on this PC for each account, plus the games the profile shows as recently played.
 - **Want the full library?** Get a free key at [steamcommunity.com/dev/apikey](https://steamcommunity.com/dev/apikey) and paste it in **Settings → Steam Web API key**. One key works for all accounts and also adds community bans.
+- **All games page.** Open an account and click **View all … games** (shown when it has more than 6). The page opens in your browser with cover art, your top 10, hours and a playtime bar for each game, totals, search, sorting and a "Played only" filter.
+
+<div align="center">
+<img src="docs/screenshots/games.png" alt="All games page" width="900">
+</div>
 
 ## 🔒 Security & privacy
 
