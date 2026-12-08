@@ -1,70 +1,117 @@
-Steam Account Switcher — Pro Edition :rocket:
+<div align="center">
 
-A professional, feature-rich desktop application designed to manage and switch between multiple Steam accounts effortlessly. Created by _gabyro.
+<img src="assets/logo.png" width="112" alt="Steam Switcher logo">
 
-:star2: Key Features
+# Steam Account Switcher — Pro Edition
 
-Smart Account Switching: Switch between accounts with one click. The app automatically handles Steam processes and registry updates for a seamless login.
+**Switch between your Steam accounts in one click. No passwords, no Steam Guard codes.**
 
-Advanced Ban Detection: Real-time monitoring for:
+[![Download](https://img.shields.io/badge/Download-SteamSwitcher.exe-7c6cff?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/adi839/Steam-switcher/releases/latest/download/SteamSwitcher.exe)
+&nbsp;
+[![Release](https://img.shields.io/github/v/release/adi839/Steam-switcher?style=for-the-badge&color=22d3ee&label=latest)](https://github.com/adi839/Steam-switcher/releases/latest)
+&nbsp;
+![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0b0d14?style=for-the-badge)
 
-VAC BANS
+<br>
 
-GAME BANS 
+<img src="docs/screenshots/accounts.png" alt="Accounts page" width="900">
 
-COMMUNITY BANS
+</div>
 
-TRADE BANS
+---
 
-Automatic Data Fetching: Automatically retrieves profile avatars and your top 3 most played games (including free-to-play titles) using Steam API or public XML fallback.
+## ✨ Features
 
-Web-Based Games List: View your full library of games in a professionally styled HTML page directly in your browser.
+| | |
+|---|---|
+| ⚡ **One-click switching** | Pick an account, press **Switch**: Steam closes, logs in as that account and opens again. |
+| 🔐 **No password needed, ever** | Accounts are saved from Steam's own *Remember me* login. The app never asks for, stores or sends a password. |
+| 🛡️ **Automatic ban check** | VAC, game and trade bans plus "days since last ban" are shown on every account, with no setup. |
+| 🎮 **Games & hours** | Your most played games with hours, read automatically. Add a free Steam Web API key to see the whole library. |
+| 🎨 **6 themes** | Aurora, Glass (your Windows wallpaper behind frosted glass), Midnight, Ember, Daylight and OLED, plus accent colour, blur and motion. |
+| 🗂️ **Organised** | Categories (Main, Smurf, Storage, Other), live search (`Ctrl+F`), notes and email for each account. |
+| 💾 **Safe by design** | Steam's files are backed up before every switch (last 10 kept) and restored automatically if anything fails. |
+| 🧩 **Small touches** | System tray, start with Windows, password generator, one-click import of every remembered account. |
 
-Secure Password Generator: Generate high-entropy 16-character passwords to secure your accounts.
+## 📥 Download & install
 
-Collapsible Categories: Organize your accounts into groups (Main, Smurf, Storage, etc.) and collapse them to keep your workspace clean.
+1. Go to **[Releases](https://github.com/adi839/Steam-switcher/releases/latest)** and download **`SteamSwitcher.exe`**.
+2. Put it anywhere you like (Desktop, a folder, …) and double-click it. Nothing to install.
+3. Windows may show *"Windows protected your PC"*, because the exe isn't code-signed. Click **More info → Run anyway**.
 
-Live Search: Filter through your account list instantly by name or username.
+> **Requirements:** Windows 10 or 11 with the Microsoft Edge WebView2 Runtime (already built into Windows 11 and up-to-date Windows 10).
+> If the window stays blank, install the runtime from [Microsoft](https://developer.microsoft.com/microsoft-edge/webview2/).
 
-Steam Guard Support: Special verification flow that waits for mobile app approval.
+**Updating:** download the new `SteamSwitcher.exe` and replace the old one. Your accounts and settings stay where they are.
 
-System Tray Integration: Minimize the app to the taskbar notification area (System Tray) to keep it running in the background.
+## 🚀 How to use
 
-Auto-Refresh: Account data (bans, avatars, games) updates automatically every 7 days.
+**Add an account**
+1. Open Steam and log in to the account, with **Remember me** ticked.
+2. In Steam Switcher, open **Add**. The account Steam is logged in to is detected automatically.
+3. Give it a name and category, then press **Save this account**. Already have several remembered accounts? Press **Import all**.
 
-Privacy Detection: Detects if your profile or game details are set to Private.
+**Switch**
+Press **Switch** on any card. You'll see each step live: *Closing Steam → Reading Steam files → Starting Steam*. Steam opens already logged in.
 
-:tools: Setup
+If an account shows **Needs login**, Steam's saved login for it is missing or expired. Log in to it once in Steam with *Remember me* ticked, and the app picks it up again by itself.
 
-Install dependencies:
-Make sure you have Python installed, then run:
+<div align="center">
+<img src="docs/screenshots/add.png" alt="Add an account" width="49%">
+<img src="docs/screenshots/settings.png" alt="Settings" width="49%">
+</div>
 
-pip install customtkinter requests Pillow pystray
+## 🎨 Themes
 
+<div align="center">
+<img src="docs/screenshots/themes.png" alt="All themes" width="900">
+</div>
 
-Run the application:
+## 🛡️ Bans & games
 
-python steam_switcher.py
+- **Bans** are read from the account's public Steam profile: VAC bans, game bans, trade bans and days since the last ban. They're checked on startup and every 6 hours.
+- **Games** come from the playtime the Steam client records on this PC for each account, plus the games the profile shows as recently played.
+- **Want the full library?** Get a free key at [steamcommunity.com/dev/apikey](https://steamcommunity.com/dev/apikey) and paste it in **Settings → Steam Web API key**. One key works for all accounts and also adds community bans.
 
+## 🔒 Security & privacy
 
-:book: How to Use
+- **No passwords.** The app reuses the login token Steam already saved when you ticked *Remember me*. That token is encrypted by Windows (DPAPI) and only works for **your Windows user on this PC**.
+- **Tokens are copied byte for byte.** They are never decrypted, so they never appear in plain text.
+- **Copied to another PC or Windows user?** The saved logins won't work there, and the app detects this and refuses to use them rather than breaking Steam's login.
+- **Your data stays local.** It lives in `%APPDATA%\SteamSwitcherPro` (accounts, settings, backups). The only network requests go to Steam's public profile pages and API. Don't share that folder: it contains your login tokens.
+- **Nothing is replaced wholesale.** Steam's files are edited in place, keeping their exact format, and written atomically. Every switch is backed up first.
 
-Add Account: Fill in your Steam credentials.
+## 🛠️ Run or build from source
 
-SteamID64 & API Key: Click the :tv: icons next to the input fields for video tutorials on how to find these values.
+```powershell
+git clone https://github.com/adi839/Steam-switcher
+cd Steam-switcher
+py -3 -m pip install -r requirements.txt
+py -3 steam_switcher.py
+```
 
-Note: API Key is required for game lists, but avatars/VAC status can work via public XML fallback.
+Build the exe yourself (output: `dist\SteamSwitcher.exe`):
 
-Verification: When saving, the app will briefly launch Steam to ensure the credentials are correct. If you have Steam Guard, approve it on your phone during this step.
+```powershell
+py -3 -m pip install pyinstaller
+py -3 build.py
+```
 
-Login: Just hit LOGIN NOW on any account card to switch instantly.
+Run the tests: `py -3 -m unittest test_steam_vault -v`
 
-:broom: Automatic Cleanup
+| File | What it is |
+|---|---|
+| `steam_switcher.py` | The app window (pywebview / WebView2), account list, Steam profile data |
+| `steam_vault.py` | Everything that touches Steam's login files, the registry and the Steam process |
+| `ui/` | The interface (HTML, CSS, JavaScript) |
+| `test_steam_vault.py` | Tests for the switching logic, run against a fake Steam folder |
 
-The app is designed to stay clean. Every time it starts, it automatically deletes any temporary HTML files from your system's TEMP folder that are older than 24 hours.
+## ⚠️ Disclaimer
 
-:shield: Disclaimer
+This is an independent project and is not affiliated with or endorsed by Valve or Steam. It only uses Steam's own remembered-login mechanism on your own PC. Use it at your own risk.
 
-This tool is intended for personal use. While it uses standard Steam command-line arguments and registry keys, always ensure your account details are kept secure. The author is not responsible for any issues arising from the use of this software.
+<div align="center">
 
-Created with :heart: by _gabyro
+Made with ❤️ by **_gabyro**
+
+</div>

@@ -1,0 +1,11 @@
+# personal data: never commit
+steam_accounts*.json
+app_names.json
+backups/
+# build output
+build/
+dist/
+__pycache__/
+*.pyc
+# old CustomTkinter version (local backup only)
+old_tk/

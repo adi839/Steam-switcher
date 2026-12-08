@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Steam Switcher</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- background layers -->
+  <div id="bg">
+    <div id="wall"></div>
+    <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+    <div id="grain"></div>
+  </div>
+
+  <div id="app">
+    <!-- icon rail -->
+    <nav id="rail" class="glass">
+      <div class="logo" title="Steam Switcher"><svg><use href="#i-swap"/></svg></div>
+      <button class="nav on" data-page="accounts"><svg><use href="#i-users"/></svg><span>Accounts</span></button>
+      <button class="nav" data-page="add"><svg><use href="#i-plus"/></svg><span>Add</span></button>
+      <button class="nav" data-page="settings"><svg><use href="#i-sliders"/></svg><span>Settings</span></button>
+      <div class="rail-foot">by<br>_gabyro</div>
+    </nav>
+
+    <main id="pages">
+      <!-- ============ ACCOUNTS ============ -->
+      <section class="page active" id="page-accounts">
+        <header class="head">
+          <div>
+            <h1>Accounts</h1>
+            <p class="sub" id="stats">&nbsp;</p>
+          </div>
+          <div class="head-actions">
+            <label class="search glass">
+              <svg><use href="#i-search"/></svg>
+              <input id="search" placeholder="Search accounts…" autocomplete="off" spellcheck="false">
+              <kbd>Ctrl F</kbd>
+            </label>
+            <button class="btn primary" data-go="add"><svg><use href="#i-plus"/></svg>Add account</button>
+          </div>
+        </header>
+        <div id="chips"></div>
+        <div class="split">
+          <div id="grid" class="scroll"></div>
+          <aside id="details" class="glass scroll"></aside>
+        </div>
+      </section>
+
+      <!-- ============ ADD ============ -->
+      <section class="page" id="page-add">
+        <div class="scroll page-scroll">
+          <div class="narrow">
+            <h1>Add an account</h1>
+            <p class="sub">Accounts are saved from Steam's own remembered login. No password is needed or stored.</p>
+
+            <div class="steps">
+              <div class="step glass"><b>1</b><h3>Open Steam</h3><p>Start Steam as usual.</p></div>
+              <div class="step glass"><b>2</b><h3>Log in</h3><p>Tick “Remember me” when you log in.</p></div>
+              <div class="step glass"><b>3</b><h3>Save it here</h3><p>Press Save below. Done.</p></div>
+            </div>
+
+            <div class="card glass detect">
+              <div id="detected"></div>
+              <div class="form2">
+                <input id="f-name" placeholder="Display name (optional)">
+                <input id="f-email" placeholder="Email (optional)">
+                <input id="f-desc" placeholder="Description (optional)">
+                <select id="f-cat"></select>
+              </div>
+              <button class="btn primary big" id="btn-save"><svg><use href="#i-save"/></svg>Save this account</button>
+            </div>
+
+            <div class="card glass row-card">
+              <div class="ico"><svg><use href="#i-download"/></svg></div>
+              <div class="grow">
+                <h3>Import every remembered account</h3>
+                <p class="muted" id="import-hint">Adds all accounts Steam remembers on this PC.</p>
+              </div>
+              <button class="btn ghost" id="btn-import">Import all</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ SETTINGS ============ -->
+      <section class="page" id="page-settings">
+        <div class="scroll page-scroll">
+          <div class="narrow wide">
+            <h1>Settings</h1>
+            <p class="sub">Make it yours.</p>
+
+            <h4>Theme</h4>
+            <div id="themes"></div>
+
+            <h4>Customize</h4>
+            <div class="card glass list">
+              <div class="item">
+                <div class="grow"><h3>Accent color</h3><p class="muted">Buttons, highlights and the active ring.</p></div>
+                <div id="accents"></div>
+              </div>
+              <div class="item">
+                <div class="grow"><h3>Background</h3><p class="muted">“Wallpaper” shows your Windows wallpaper behind frosted glass.</p></div>
+                <div class="seg" id="bg-seg">
+                  <button data-bg="animated">Animated</button><button data-bg="wallpaper">Wallpaper</button><button data-bg="solid">Solid</button>
+                </div>
+              </div>
+              <div class="item">
+                <div class="grow"><h3>Glass blur</h3><p class="muted">How frosted the panels look.</p></div>
+                <input type="range" id="blur" min="0" max="40" step="1"><span class="val" id="blur-val"></span>
+              </div>
+              <div class="item">
+                <div class="grow"><h3>Motion</h3><p class="muted">Moving background and animations.</p></div>
+                <label class="toggle"><input type="checkbox" id="motion"><i></i></label>
+              </div>
+            </div>
+
+            <h4>Steam data</h4>
+            <div class="card glass list">
+              <div class="item">
+                <div class="grow">
+                  <h3>Steam Web API key</h3>
+                  <p class="muted">Optional. Without a key, bans (VAC, game, trade) and the games each account played on this PC
+                    are found automatically. A free key adds the <b>whole</b> games library and full ban details.</p>
+                </div>
+              </div>
+              <div class="item tight">
+                <input id="api-key" class="grow mono" placeholder="Paste your key here" spellcheck="false">
+                <button class="btn ghost" id="btn-apikey-save">Save key</button>
+                <button class="btn link" id="btn-apikey-get">Get a key<svg><use href="#i-external"/></svg></button>
+              </div>
+              <div class="item">
+                <div class="grow"><h3>Refresh now</h3><p class="muted">Profiles refresh by themselves once a day.</p></div>
+                <button class="btn ghost" id="btn-refresh-all"><svg><use href="#i-refresh"/></svg>Refresh all</button>
+              </div>
+            </div>
+
+            <h4>General</h4>
+            <div class="card glass list">
+              <div class="item">
+                <div class="grow"><h3>Run at system startup</h3><p class="muted">Open the switcher when Windows starts.</p></div>
+                <label class="toggle"><input type="checkbox" id="startup"><i></i></label>
+              </div>
+              <div class="item">
+                <div class="grow"><h3>Backups</h3><p class="muted">Steam's files are copied before every switch (last 10 kept).</p></div>
+                <button class="btn ghost" id="btn-backups"><svg><use href="#i-folder"/></svg>Open folder</button>
+              </div>
+              <div class="item">
+                <div class="grow"><h3>Password generator</h3><p class="muted">16 random characters, copied to the clipboard.</p></div>
+                <input id="gen" class="mono" readonly placeholder="—">
+                <button class="btn ghost" id="btn-gen">Generate</button>
+              </div>
+            </div>
+
+            <h4>About</h4>
+            <div class="card glass list">
+              <div class="item">
+                <div class="grow"><h3>Steam Account Switcher — Pro Edition</h3><p class="muted">Version 2.0.0 · created by _gabyro</p></div>
+                <button class="btn ghost" id="btn-github">GitHub</button>
+                <button class="btn ghost" id="btn-updates">Check for updates</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toasts"></div>
+  <div id="modal-root"></div>
+
+  <!-- icons (24px, stroke) -->
+  <svg width="0" height="0" style="position:absolute">
+    <defs>
+      <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7.5"/><path d="m21 21-4.3-4.3"/></symbol>
+      <symbol id="i-swap" viewBox="0 0 24 24"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></symbol>
+      <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+      <symbol id="i-external" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
+      <symbol id="i-folder" viewBox="0 0 24 24"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+      <symbol id="i-save" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></symbol>
+      <symbol id="i-game" viewBox="0 0 24 24"><path d="M6 12h4M8 10v4"/><path d="M15 13h.01M18 11h.01"/><rect x="2" y="6" width="20" height="12" rx="6"/></symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><path d="m6 3 14 9-14 9V3z"/></symbol>
+    </defs>
+  </svg>
+  <script src="app.js"></script>
+</body>
+</html>
