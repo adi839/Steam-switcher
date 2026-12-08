@@ -28,7 +28,8 @@
 | 🔐 **No password needed, ever** | Accounts are saved from Steam's own *Remember me* login. The app never asks for, stores or sends a password. |
 | 🛡️ **Automatic ban check** | VAC, game and trade bans plus "days since last ban" are shown on every account, with no setup. |
 | 🎮 **Games & hours** | Your most played games with hours, read automatically. Add a free Steam Web API key to see the whole library. |
-| 🎨 **6 themes** | Aurora, Glass (your Windows wallpaper behind frosted glass), Midnight, Ember, Daylight and OLED, plus accent colour, blur and motion. |
+| 🎨 **6 themes** | Aurora, Glass, Midnight, Ember, Daylight and OLED, plus accent colour, blur and motion. |
+| 🖼️ **Your own background** | Put any picture behind the glass, with any theme: your Windows wallpaper, one from the built-in gallery, or your own images. |
 | 🗂️ **Organised** | Categories (Main, Smurf, Storage, Other), live search (`Ctrl+F`), notes and email for each account. |
 | 💾 **Safe by design** | Steam's files are backed up before every switch (last 10 kept) and restored automatically if anything fails. |
 | 🧩 **Small touches** | System tray, start with Windows, password generator, one-click import of every remembered account. |
@@ -67,6 +68,21 @@ If an account shows **Needs login**, Steam's saved login for it is missing or ex
 <img src="docs/screenshots/themes.png" alt="All themes" width="900">
 </div>
 
+## 🖼️ Backgrounds
+
+**Settings → Background → Picture**, then choose:
+
+- **Windows wallpaper**: whatever your desktop shows.
+- **The gallery**: 19 sakura wallpapers built into the app.
+- **Add your own**: any JPG, PNG or WebP. You can pick several at once and remove them later.
+
+A picture works with every theme, so you can combine Daylight with your wallpaper and a light blur, for example. The **Glass blur** slider sets how frosted the panels look.
+
+<div align="center">
+<img src="docs/screenshots/picture.png" alt="Daylight theme with a picture background" width="49%">
+<img src="docs/screenshots/picture-settings.png" alt="Background picture gallery" width="49%">
+</div>
+
 ## 🛡️ Bans & games
 
 - **Bans** are read from the account's public Steam profile: VAC bans, game bans, trade bans and days since the last ban. They're checked on startup and every 6 hours.
@@ -78,7 +94,7 @@ If an account shows **Needs login**, Steam's saved login for it is missing or ex
 - **No passwords.** The app reuses the login token Steam already saved when you ticked *Remember me*. That token is encrypted by Windows (DPAPI) and only works for **your Windows user on this PC**.
 - **Tokens are copied byte for byte.** They are never decrypted, so they never appear in plain text.
 - **Copied to another PC or Windows user?** The saved logins won't work there, and the app detects this and refuses to use them rather than breaking Steam's login.
-- **Your data stays local.** It lives in `%APPDATA%\SteamSwitcherPro` (accounts, settings, backups). The only network requests go to Steam's public profile pages and API. Don't share that folder: it contains your login tokens.
+- **Your data stays local.** It lives in `%APPDATA%\SteamSwitcherPro` (accounts, settings, backups, your own pictures). The only network requests go to Steam's public profile pages and API. Don't share that folder: it contains your login tokens.
 - **Nothing is replaced wholesale.** Steam's files are edited in place, keeping their exact format, and written atomically. Every switch is backed up first.
 
 ## 🛠️ Run or build from source
@@ -104,6 +120,7 @@ Run the tests: `py -3 -m unittest test_steam_vault -v`
 | `steam_switcher.py` | The app window (pywebview / WebView2), account list, Steam profile data |
 | `steam_vault.py` | Everything that touches Steam's login files, the registry and the Steam process |
 | `ui/` | The interface (HTML, CSS, JavaScript) |
+| `backgrounds/` | The built-in picture gallery |
 | `test_steam_vault.py` | Tests for the switching logic, run against a fake Steam folder |
 
 ## ⚠️ Disclaimer

@@ -294,3 +294,33 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 18px;
 @keyframes rot { to { transform: rotate(360deg); } }
 .sw-result { margin-top: 14px; font-weight: 600; }
 .sw-result.ok { color: var(--ok); } .sw-result.bad { color: var(--bad); }
+
+/* ---------- background picker ---------- */
+.item.col { flex-direction: column; align-items: stretch; }
+.bg-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; }
+.bgt { position: relative; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; border: 2px solid transparent;
+  background: var(--input); transition: transform .2s var(--ease), border-color .2s; }
+.bgt img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .35s var(--ease); }
+.bgt:hover { transform: translateY(-2px); }
+.bgt:hover img { transform: scale(1.06); }
+.bgt.on { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); }
+.bgt .lbl { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 8px 5px; font-size: 11px; color: #fff; text-align: left;
+  background: linear-gradient(transparent, rgba(0,0,0,.65)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bgt .ok { position: absolute; top: 6px; right: 6px; width: 20px; height: 20px; border-radius: 50%; display: none; place-items: center;
+  background: var(--accent); color: var(--on-accent); }
+.bgt .ok svg { width: 12px; height: 12px; }
+.bgt.on .ok { display: grid; }
+.bgt .rm { position: absolute; top: 6px; left: 6px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center;
+  background: rgba(0,0,0,.55); color: #fff; opacity: 0; transition: opacity .2s; }
+.bgt .rm svg { width: 12px; height: 12px; }
+.bgt:hover .rm { opacity: 1; }
+.bgt.add { display: grid; place-items: center; border: 2px dashed var(--border-2); color: var(--muted); font-size: 12px; gap: 4px; align-content: center; }
+.bgt.add svg { width: 20px; height: 20px; }
+.bgt.add:hover { color: var(--accent); border-color: var(--accent); }
+.bgt .none { display: grid; place-items: center; height: 100%; color: var(--faint); font-size: 11px; }
+/* light themes over a picture: light scrim and light glow instead of dark */
+body.light.bg-wallpaper #wall::before { background: linear-gradient(180deg, rgba(255,255,255,.55) 0, rgba(255,255,255,.22) 220px, transparent 420px); }
+body.light.bg-wallpaper h1, body.light.bg-wallpaper p.sub, body.light.bg-wallpaper h4 { text-shadow: 0 0 2px rgba(255,255,255,.9), 0 0 16px rgba(255,255,255,.7); }
+body.light.bg-wallpaper .chip { background: rgba(255,255,255,.6); color: var(--text); }
+
+[hidden] { display: none !important; }

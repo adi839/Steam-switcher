@@ -14,6 +14,7 @@ subprocess.run([
     "--icon", os.path.join(ROOT, "assets", "icon.ico"),
     "--add-data", f"{os.path.join(ROOT, 'ui')}{os.pathsep}ui",
     "--add-data", f"{os.path.join(ROOT, 'assets', 'icon.png')}{os.pathsep}assets",
+    "--add-data", f"{os.path.join(ROOT, 'backgrounds')}{os.pathsep}backgrounds",
     "--exclude-module", "tkinter", "--exclude-module", "customtkinter",
     "--distpath", os.path.join(ROOT, "dist"),
     "--workpath", os.path.join(ROOT, "build"),

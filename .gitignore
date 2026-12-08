@@ -2,6 +2,7 @@
 steam_accounts*.json
 app_names.json
 backups/
+my_backgrounds/
 # build output
 build/
 dist/

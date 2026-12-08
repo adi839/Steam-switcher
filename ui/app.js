@@ -137,7 +137,7 @@ function effective() {
   return { th, accent, background: st.background || th.background, blur: st.blur ?? 22, motion: st.motion !== false };
 }
 
-let wallpaperLoaded = false;
+let loadedBg = null;   // id of the picture currently on #wall
 async function applyTheme() {
   const { th, accent, background, blur, motion } = effective();
   const r = document.documentElement.style;
@@ -147,11 +147,13 @@ async function applyTheme() {
     blob1: th.blobs[0], blob2: th.blobs[1], blob3: th.blobs[2], "blob-opacity": th.blobOpacity, blur: blur + "px" };
   for (const [k, v] of Object.entries(vars)) r.setProperty("--" + k, v);
   document.body.className = `bg-${background}${motion ? "" : " no-motion"}${th.light ? " light" : ""}`;
-  if (background === "wallpaper" && !wallpaperLoaded) {
-    const url = await api().get_wallpaper();
-    wallpaperLoaded = true;
+  const wid = S.settings.wallpaper || "windows";
+  if (background === "wallpaper" && loadedBg !== wid) {
+    loadedBg = wid;
+    const url = await api().get_background(wid);
+    if (loadedBg !== wid) return;            // another picture was picked meanwhile
     if (url) $("#wall").style.backgroundImage = `url("${url}")`;
-    else toast("Couldn't read your Windows wallpaper", "warn");
+    else { loadedBg = null; toast(wid === "windows" ? "Couldn't read your Windows wallpaper" : "Couldn't open that picture", "warn"); }
   }
   api().set_titlebar(th.bg, !th.light);
 }
@@ -447,7 +449,7 @@ function renderSettings() {
         ${[0, 1].map(() => `<span class="pc" style="background:${t.panel};border:1px solid ${t.border}">
           <i style="background:linear-gradient(135deg,${ac[0]},${ac[1]})"></i><u style="background:${ac[0]}"></u></span>`).join("")}
       </div>
-      <div class="tn">${t.name}${id === cur ? `<span style="color:var(--accent)">${icon("check")}</span>` : t.background === "wallpaper" ? "<small>uses your wallpaper</small>" : ""}</div>
+      <div class="tn">${t.name}${id === cur ? `<span style="color:var(--accent)">${icon("check")}</span>` : t.background === "wallpaper" ? "<small>uses a picture</small>" : ""}</div>
     </button>`;
   }).join("");
   const { th, background, blur, motion } = effective();
@@ -455,6 +457,8 @@ function renderSettings() {
   $("#accents").innerHTML = Object.entries(ACCENTS).map(([id, c]) =>
     `<button class="sw${id === accentId ? " on" : ""}" data-accent="${id}" title="${id}" style="background:linear-gradient(135deg,${c[0]},${c[1]})"></button>`).join("");
   $$("#bg-seg button").forEach((b) => b.classList.toggle("on", b.dataset.bg === background));
+  $("#bg-pick").hidden = background !== "wallpaper";
+  if (background === "wallpaper") renderGallery();
   $("#blur").value = blur;
   $("#blur").style.setProperty("--p", (blur / 40) * 100 + "%");
   $("#blur-val").textContent = blur + "px";
@@ -465,9 +469,44 @@ function renderSettings() {
 
 $("#themes").onclick = (e) => {
   const t = e.target.closest("[data-theme]");
-  if (t) setSetting({ theme: t.dataset.theme, accent: null, background: null });
+  if (!t) return;
+  // a background the user picked on purpose (e.g. Daylight + a picture) survives a theme change
+  const st = S.settings, oldDefault = (THEMES[st.theme] || THEMES.aurora).background;
+  const keep = st.background && st.background !== oldDefault ? st.background : null;
+  setSetting({ theme: t.dataset.theme, accent: null, background: keep });
 };
 $("#accents").onclick = (e) => { const s = e.target.closest("[data-accent]"); if (s) setSetting({ accent: s.dataset.accent }); };
+// ---- background pictures
+let bgList = null;
+async function renderGallery(reload = false) {
+  if (!bgList || reload) {
+    if (!bgList) $("#bg-gallery").innerHTML = `<div class="hint">Loading pictures…</div>`;
+    bgList = await api().list_backgrounds();
+  }
+  const cur = S.settings.wallpaper || "windows";
+  $("#bg-gallery").innerHTML = bgList.map((b) => `<button class="bgt${b.id === cur ? " on" : ""}" data-bgid="${esc(b.id)}" title="${esc(b.name)}">
+      ${b.thumb ? `<img src="${b.thumb}" alt="" loading="lazy">` : `<div class="none">No picture</div>`}
+      <span class="lbl">${esc(b.name)}</span><span class="ok">${icon("check")}</span>
+      ${b.custom ? `<span class="rm" data-rm title="Remove">${icon("x")}</span>` : ""}</button>`).join("") +
+    `<button class="bgt add" id="bg-add">${icon("plus")}<span>Add your own</span></button>`;
+}
+$("#bg-gallery").onclick = async (e) => {
+  if (e.target.closest("#bg-add")) {
+    const id = await api().add_background();
+    if (id) { await renderGallery(true); await setSetting({ wallpaper: id, background: "wallpaper" }); toast("Picture added", "ok"); }
+    return;
+  }
+  const t = e.target.closest("[data-bgid]");
+  if (!t) return;
+  if (e.target.closest("[data-rm]")) {
+    S.settings = await api().remove_background(t.dataset.bgid);
+    loadedBg = null;
+    await renderGallery(true);
+    applyTheme();
+    return;
+  }
+  setSetting({ wallpaper: t.dataset.bgid });
+};
 $("#bg-seg").onclick = (e) => { const b = e.target.closest("[data-bg]"); if (b) setSetting({ background: b.dataset.bg }); };
 $("#blur").oninput = (e) => {
   const v = +e.target.value;

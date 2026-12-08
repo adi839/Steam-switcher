@@ -32,7 +32,7 @@ except ImportError:
     pystray = None
 
 APP_NAME = "SteamSwitcherPro"
-APP_VERSION = "2.0.0"
+APP_VERSION = "2.1.0"
 FROZEN = getattr(sys, "frozen", False)
 # bundled files (ui/, icon) live next to the script, or inside the exe when built with PyInstaller
 RES_DIR = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
@@ -44,10 +44,13 @@ DATA_FILE = os.path.join(BASE_DIR, "steam_accounts_v3.json")
 BACKUP_DIR = os.path.join(BASE_DIR, "backups")
 UI_FILE = os.path.join(RES_DIR, "ui", "index.html")
 ICON_FILE = os.path.join(RES_DIR, "assets", "icon.png")
+BUILTIN_BG_DIR = os.path.join(RES_DIR, "backgrounds")      # gallery shipped with the app
+CUSTOM_BG_DIR = os.path.join(BASE_DIR, "my_backgrounds")   # pictures the user added
+BG_EXT = (".jpg", ".jpeg", ".png", ".webp", ".bmp")
 REFRESH_INTERVAL = 6 * 3600           # profile data (avatar, bans, games): on startup, then every 6 hours
 CATEGORIES = ["Main", "Smurf", "Storage", "Other"]
 DEFAULT_SETTINGS = {"first_run": True, "run_at_startup": False, "theme": "aurora", "accent": None,
-                    "background": None, "blur": 22, "motion": True, "api_key": ""}
+                    "background": None, "wallpaper": "windows", "blur": 22, "motion": True, "api_key": ""}
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) SteamSwitcher"}
 
 
@@ -281,8 +284,7 @@ def game_icon(g: dict) -> str:
     return f"https://cdn.cloudflare.steamstatic.com/steam/apps/{g['appid']}/capsule_sm_120.jpg"
 
 
-def windows_wallpaper_data_url() -> str | None:
-    """The current Windows wallpaper as a small JPEG data URL (for the Glass background)."""
+def windows_wallpaper_path() -> str | None:
     candidates = []
     try:
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Control Panel\Desktop") as k:
@@ -290,17 +292,55 @@ def windows_wallpaper_data_url() -> str | None:
     except OSError:
         pass
     candidates.append(os.path.join(os.environ.get("APPDATA", ""), "Microsoft", "Windows", "Themes", "TranscodedWallpaper"))
-    for path in candidates:
+    return next((p for p in candidates if p and os.path.isfile(p)), None)
+
+
+def image_data_url(path: str | None, size=(2560, 1600), quality=86) -> str | None:
+    """A picture as a JPEG data URL, scaled down to fit `size`."""
+    if not path:
+        return None
+    try:
+        img = Image.open(path).convert("RGB")
+        img.thumbnail(size)
+        buf = io.BytesIO()
+        img.save(buf, "JPEG", quality=quality)
+        return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
+    except Exception:
+        return None
+
+
+def windows_wallpaper_data_url() -> str | None:
+    """The current Windows wallpaper as a JPEG data URL."""
+    return image_data_url(windows_wallpaper_path(), (1920, 1200), 84)
+
+
+def _natural(s: str):
+    return [int(t) if t.isdigit() else t.lower() for t in re.split(r"(\d+)", s)]
+
+
+def background_files() -> list:
+    """Gallery pictures, then the user's own: [{id, name, path, custom}]."""
+    out = []
+    for kind, folder in (("builtin", BUILTIN_BG_DIR), ("custom", CUSTOM_BG_DIR)):
         try:
-            if path and os.path.isfile(path):
-                img = Image.open(path).convert("RGB")
-                img.thumbnail((1920, 1200))
-                buf = io.BytesIO()
-                img.save(buf, "JPEG", quality=82)
-                return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode()
-        except Exception:
+            names = sorted((f for f in os.listdir(folder) if f.lower().endswith(BG_EXT)), key=_natural)
+        except OSError:
             continue
-    return None
+        for f in names:
+            out.append({"id": f"{kind}:{f}", "name": os.path.splitext(f)[0], "path": os.path.join(folder, f),
+                        "custom": kind == "custom"})
+    return out
+
+
+def background_path(bg_id: str) -> str | None:
+    if bg_id == "windows":
+        return windows_wallpaper_path()
+    kind, _, name = (bg_id or "").partition(":")
+    folder = {"builtin": BUILTIN_BG_DIR, "custom": CUSTOM_BG_DIR}.get(kind)
+    if not folder or not name or os.path.basename(name) != name:
+        return None
+    path = os.path.join(folder, name)
+    return path if os.path.isfile(path) else None
 
 
 # ----------------------------------------------------------------------------------------- API used by the UI
@@ -312,7 +352,7 @@ class Api:
         self._window = None
         self._tray = None
         self._quitting = False
-        self._wallpaper = None
+        self._bg_cache, self._thumbs = {}, {}
         self._read_only = False
         self._load_warning = None
         self._paths = sv.SteamPaths.detect()
@@ -604,10 +644,71 @@ class Api:
             pass
         return True
 
+    # ---------------- backgrounds
+    def list_backgrounds(self):
+        items = [{"id": "windows", "name": "Windows wallpaper", "custom": False}]
+        items += [{k: v for k, v in b.items() if k != "path"} for b in background_files()]
+        for it in items:
+            if it["id"] not in self._thumbs:
+                self._thumbs[it["id"]] = image_data_url(background_path(it["id"]), (320, 180), 74) or ""
+            it["thumb"] = self._thumbs[it["id"]]
+        return items
+
+    def get_background(self, bg_id=None):
+        bg_id = bg_id or self._settings.get("wallpaper") or "windows"
+        if bg_id not in self._bg_cache:
+            url = windows_wallpaper_data_url() if bg_id == "windows" else image_data_url(background_path(bg_id))
+            if not url:
+                return ""   # not cached: a wallpaper set later is picked up next time
+            self._bg_cache[bg_id] = url
+        return self._bg_cache[bg_id]
+
     def get_wallpaper(self):
-        if self._wallpaper is None:
-            self._wallpaper = windows_wallpaper_data_url() or ""
-        return self._wallpaper
+        return self.get_background()
+
+    def add_background(self):
+        """Pick pictures with the Windows file dialog; a resized copy is kept in my_backgrounds."""
+        try:
+            paths = self._window.create_file_dialog(
+                webview.FileDialog.OPEN, allow_multiple=True,
+                file_types=("Pictures (*.jpg;*.jpeg;*.png;*.webp;*.bmp)", "All files (*.*)"))
+        except Exception:
+            paths = None
+        if not paths:
+            return None
+        os.makedirs(CUSTOM_BG_DIR, exist_ok=True)
+        added = None
+        for src in paths:
+            try:
+                img = Image.open(src).convert("RGB")
+                img.thumbnail((2560, 2560))
+                base = re.sub(r"[^\w\- ]+", "", os.path.splitext(os.path.basename(src))[0]).strip()[:60] or "picture"
+                name, i = base + ".jpg", 2
+                while os.path.exists(os.path.join(CUSTOM_BG_DIR, name)):
+                    name, i = f"{base} {i}.jpg", i + 1
+                buf = io.BytesIO()
+                img.save(buf, "JPEG", quality=90)
+                sv.atomic_write_bytes(os.path.join(CUSTOM_BG_DIR, name), buf.getvalue())
+                added = f"custom:{name}"
+            except Exception:
+                continue
+        return added
+
+    def remove_background(self, bg_id):
+        if not str(bg_id).startswith("custom:"):
+            return self._settings
+        path = background_path(bg_id)
+        if path:
+            try:
+                os.remove(path)
+            except OSError:
+                pass
+        self._bg_cache.pop(bg_id, None)
+        self._thumbs.pop(bg_id, None)
+        if self._settings.get("wallpaper") == bg_id:
+            self._settings["wallpaper"] = "windows"
+            self._save()
+        return self._settings
 
     # ---------------- small actions
     def open_backups(self):
