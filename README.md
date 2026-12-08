@@ -6,11 +6,11 @@
 
 **Switch between your Steam accounts in one click. No passwords, no Steam Guard codes.**
 
-[![Download](https://img.shields.io/badge/Download-SteamSwitcher.exe-7c6cff?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/adi839/Steam-switcher/releases/latest/download/SteamSwitcher.exe)
+[![Download](docs/badges/download.svg)](https://github.com/adi839/Steam-switcher/releases/latest/download/SteamSwitcher.exe)
 &nbsp;
-[![Release](https://img.shields.io/github/v/release/adi839/Steam-switcher?style=for-the-badge&color=22d3ee&label=latest)](https://github.com/adi839/Steam-switcher/releases/latest)
+[![Release](docs/badges/version.svg)](https://github.com/adi839/Steam-switcher/releases/latest)
 &nbsp;
-![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0b0d14?style=for-the-badge)
+![Windows](docs/badges/windows.svg)
 
 <br>
 
