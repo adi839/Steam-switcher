@@ -32,7 +32,7 @@ except ImportError:
     pystray = None
 
 APP_NAME = "SteamSwitcherPro"
-APP_VERSION = "2.1.0"
+APP_VERSION = "2.1.1"
 FROZEN = getattr(sys, "frozen", False)
 # bundled files (ui/, icon) live next to the script, or inside the exe when built with PyInstaller
 RES_DIR = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
@@ -47,6 +47,9 @@ ICON_FILE = os.path.join(RES_DIR, "assets", "icon.png")
 BUILTIN_BG_DIR = os.path.join(RES_DIR, "backgrounds")      # gallery shipped with the app
 CUSTOM_BG_DIR = os.path.join(BASE_DIR, "my_backgrounds")   # pictures the user added
 BG_EXT = (".jpg", ".jpeg", ".png", ".webp", ".bmp")
+RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
+APPROVED_KEY = r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run"
+STARTUP_ENABLED = b"\x02" + b"\x00" * 11      # the value Task Manager writes for "Enabled"
 REFRESH_INTERVAL = 6 * 3600           # profile data (avatar, bans, games): on startup, then every 6 hours
 CATEGORIES = ["Main", "Smurf", "Storage", "Other"]
 DEFAULT_SETTINGS = {"first_run": True, "run_at_startup": False, "theme": "aurora", "accent": None,
@@ -606,17 +609,29 @@ class Api:
         self._save()
         return True
 
+    @staticmethod
+    def _startup_command() -> str:
+        if FROZEN:
+            return f'"{sys.executable}"'
+        pyw = os.path.join(os.path.dirname(sys.executable), "pythonw.exe")
+        return f'"{pyw if os.path.exists(pyw) else "pythonw.exe"}" "{os.path.abspath(__file__)}"'
+
     def set_startup(self, enabled):
-        key_path = r"Software\Microsoft\Windows\CurrentVersion\Run"
+        """Start with Windows. Needs two registry values: the command under ...\\Run, and the
+        'enabled' flag Windows keeps for it under ...\\StartupApproved\\Run (the switch in Task
+        Manager > Startup apps). Recent Windows builds skip a Run entry that has no such flag."""
         try:
-            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, key_path, 0, winreg.KEY_SET_VALUE) as key:
+            with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_SET_VALUE) as key:
                 if enabled:
-                    if getattr(sys, "frozen", False):
-                        val = f'"{sys.executable}"'
-                    else:
-                        pyw = os.path.join(os.path.dirname(sys.executable), "pythonw.exe")
-                        val = f'"{pyw if os.path.exists(pyw) else "pythonw.exe"}" "{os.path.abspath(__file__)}"'
-                    winreg.SetValueEx(key, APP_NAME, 0, winreg.REG_SZ, val)
+                    winreg.SetValueEx(key, APP_NAME, 0, winreg.REG_SZ, self._startup_command())
+                else:
+                    try:
+                        winreg.DeleteValue(key, APP_NAME)
+                    except FileNotFoundError:
+                        pass
+            with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, APPROVED_KEY, 0, winreg.KEY_SET_VALUE) as key:
+                if enabled:
+                    winreg.SetValueEx(key, APP_NAME, 0, winreg.REG_BINARY, STARTUP_ENABLED)
                 else:
                     try:
                         winreg.DeleteValue(key, APP_NAME)
@@ -627,6 +642,27 @@ class Api:
             return True
         except Exception:
             return False
+
+    def _repair_startup(self):
+        """If 'Run at system startup' is on, make sure Windows will really run us: fix a missing or
+        outdated command (e.g. the exe was moved) and a missing 'enabled' flag. A flag the user turned
+        off in Task Manager is left alone."""
+        if not self._settings.get("run_at_startup"):
+            return
+        try:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY) as key:
+                cmd = winreg.QueryValueEx(key, APP_NAME)[0]
+        except OSError:
+            cmd = None
+        try:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, APPROVED_KEY) as key:
+                flag = winreg.QueryValueEx(key, APP_NAME)[0]
+        except OSError:
+            flag = None
+        if flag and flag[:1] != b"\x02":
+            return   # disabled on purpose in Task Manager
+        if cmd != self._startup_command() or not flag:
+            self.set_startup(True)
 
     def set_titlebar(self, color, dark):
         """Match the Windows title bar to the theme."""
@@ -756,6 +792,7 @@ class Api:
 
     def _startup_tasks(self):
         self._cleanup_temp()
+        self._repair_startup()
         try:  # pick up tokens Steam renewed since last time (read-only on Steam's files)
             caps = sv.list_remembered(self._paths)
             changed = False
