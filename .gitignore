@@ -10,3 +10,5 @@ __pycache__/
 *.pyc
 # old CustomTkinter version (local backup only)
 old_tk/
+# real screenshots (personal)
+screenshots_real/
